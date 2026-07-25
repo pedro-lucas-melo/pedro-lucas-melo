@@ -1,6 +1,6 @@
 # Olá, sou Pedro Melo 👋
 
-> Cybersecurity · Redes · Blue Team · SOC · SIEM · EDR · Windows · Linux 
+> Cybersecurity · Redes · Blue Team · SOC · SIEM · EDR · Windows · Linux · Automação
 
 Cybersecurity/SOC analyst e entusiasta de DEV, baseado em Farroupilha — RS.
 Foco em projetos que combinam automação, monitoramento e defesa de sistemas.
@@ -12,9 +12,10 @@ Foco em projetos que combinam automação, monitoramento e defesa de sistemas.
 | Categoria | Tecnologias |
 |---|---|
 | Linguagens | Python · Shell · HTML/CSS · SQL |
-| Segurança | Análise de CVE · Wazuh SIEM · Hardening Linux · Engenharia reversa · SOC|
+| Segurança | Análise de CVE · Wazuh SIEM · Hardening Linux · Engenharia reversa · SOC |
 | Redes | TCP/IP · Firewalls · VPN · Análise de tráfego |
-| Ferramentas | Git · Claude · API · VS Code |
+| Automação & IA | n8n · APIs REST · Integrações · IA generativa |
+| Ferramentas | Git · n8n · VS Code · Claude |
 
 ---
 
@@ -34,6 +35,12 @@ que permite captura de credenciais NTLM via e-mail malicioso. Inclui diagrama de
 Integração Wazuh SIEM → WhatsApp via Twilio ou Evolution API.
 Envia alertas de segurança formatados com severidade, agente, IP e timestamp em tempo real.
 `Python` `Wazuh` `SIEM` `Twilio` `Automação`
+
+### 🤖 [Newsletter-Digest-Bot — Automação com n8n](https://github.com/pedro-lucas-melo/Newsletter-Digest-Bot-Automa-o-com-n8n)
+Automação em n8n que lê 3 newsletters diárias por e-mail (Gmail API), resume cada uma com humor
+via IA (Google Gemini) e entrega o digest formatado no Telegram. Usa Data Tables para estado
+compartilhado entre execuções, lógica dinâmica por dia da semana e workflow de alerta de erros.
+`n8n` `Gemini API` `Telegram Bot` `Gmail API` `Automação`
 
 ### 🎬 [Project-Streaming](https://github.com/pedro-lucas-melo/Project-Streaming)
 Servidor de streaming de vídeo local — aiohttp + Jinja2, suporte a HTTP Range Requests,
@@ -61,3 +68,5 @@ Técnico em Informática · FUNDATEC 2026. HTML puro, sem dependências.
 <!--END_SECTION:activity-->
 
 *Hacking, coding, documenting. Repeat. 🔐*
+
+---
