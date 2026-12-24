@@ -1,0 +1,679 @@
+{
+  "name": "FortiGate | Correlação de falhas de login",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab-soc-fortigate",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "8c1b5ae8-1c4f-5b7e-9fef-c8d573ee8cdd",
+      "name": "Webhook FortiGate",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        400,
+        -112
+      ],
+      "webhookId": "fac353df-7506-51b7-8ebc-f02151fa9248"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "604a559c-619e-542b-ab35-08217a9fe082",
+              "name": "destinatarios",
+              "value": "soc@example.org",
+              "type": "string"
+            },
+            {
+              "id": "f5a841b1-4119-5db2-aaa4-e1eda32bfe76",
+              "name": "remetente",
+              "value": "alertas@example.org",
+              "type": "string"
+            },
+            {
+              "id": "c8c15bea-6285-56c9-a9f0-5cfed1fbddeb",
+              "name": "ambiente",
+              "value": "Laboratório",
+              "type": "string"
+            },
+            {
+              "id": "b00d995d-f01c-5524-aeb4-f0f4c96eec77",
+              "name": "janelaMin",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "a13fabed-6566-5a30-a456-4f71a8f82e04",
+              "name": "cooldownMin",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "33d0c1d6-20a9-5b21-9e8f-afa2865997c6",
+              "name": "aguardarSeg",
+              "value": 30,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "31a7ac79-bcff-5622-84e5-4fb8e8049a57",
+      "name": "Parametros",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza o POST do FortiGate. Variavel %%log.x%% sem valor pode chegar literal ou vazia.\nconst b = $input.first().json.body || {};\nconst t = (v) => String(v == null ? '' : v).trim();\nconst ruim = (v) => { const s = t(v); return s === '' || s.startsWith('%%') || s.toUpperCase() === 'N/A'; };\n\nlet ip = ruim(b.ip) ? '' : t(b.ip);\n// log de admin antigo traz o IP so no campo ui: \"https(192.0.2.10)\"\nif (!ip) { const m = t(b.servico).match(/\\(([0-9a-fA-F.:]+)\\)/); ip = m ? m[1] : ''; }\nif (!ip) return [];\n\nconst servico = t(b.servico).replace(/\\(.*\\)$/, '');\nconst origem = t(b.origem).toLowerCase();\n\nreturn [{ json: {\n  ip,\n  usuario: ruim(b.usuario) ? '' : t(b.usuario).slice(0, 120),\n  origem: ['admin', 'sslvpn'].includes(origem) ? origem : 'outro',\n  servico: ruim(servico) ? '' : servico,\n  dispositivo: ruim(b.dispositivo) ? '' : t(b.dispositivo),\n  evento_em: new Date().toISOString(),\n} }];\n"
+      },
+      "id": "1becc053-ce96-5a57-83a5-d4cdd0a57906",
+      "name": "Normaliza",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ip",
+              "condition": "eq",
+              "keyValue": "={{ $('Normaliza').first().json.ip }}"
+            },
+            {
+              "keyName": "alertado",
+              "condition": "eq",
+              "keyValue": "={{ false }}"
+            },
+            {
+              "keyName": "evento_em",
+              "condition": "gte",
+              "keyValue": "={{ $now.minus({ seconds: $('Parametros').first().json.aguardarSeg + 30 }).toISO() }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "17200732-a2c9-5800-acb4-297e8452d800",
+      "name": "Verifica pendente",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "position": [
+        1072,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ip": "={{ $('Normaliza').first().json.ip }}",
+            "usuario": "={{ $('Normaliza').first().json.usuario }}",
+            "origem": "={{ $('Normaliza').first().json.origem }}",
+            "servico": "={{ $('Normaliza').first().json.servico }}",
+            "dispositivo": "={{ $('Normaliza').first().json.dispositivo }}",
+            "evento_em": "={{ $('Normaliza').first().json.evento_em }}",
+            "alertado": "={{ false }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ip",
+              "displayName": "ip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "origem",
+              "displayName": "origem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "servico",
+              "displayName": "servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dispositivo",
+              "displayName": "dispositivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "evento_em",
+              "displayName": "evento_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "alertado",
+              "displayName": "alertado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e292aad3-2c33-5740-a55d-1ab1b4aa6161",
+      "name": "Grava tentativa",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1296,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ja existe tentativa pendente desse IP: outra execucao esta esperando e vai incluir esta.\nreturn $('Verifica pendente').all().some(i => i.json.id) ? [] : [{ json: {} }];\n"
+      },
+      "id": "e28749b0-2411-50c0-9069-b31d23dfad4e",
+      "name": "É o primeiro?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Parametros').first().json.aguardarSeg }}",
+        "unit": "seconds"
+      },
+      "id": "3a0cb260-2353-5592-9313-4b1db84fdb6e",
+      "name": "Aguarda",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "webhookId": "b6d6f67f-44b1-5e63-8746-3c438176cd16",
+      "position": [
+        1744,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ip",
+              "condition": "eq",
+              "keyValue": "={{ $('Normaliza').first().json.ip }}"
+            },
+            {
+              "keyName": "evento_em",
+              "condition": "gte",
+              "keyValue": "={{ $now.minus({ minutes: $('Parametros').first().json.cooldownMin }).toISO() }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "c4e5c564-6367-506e-b529-1bcaaf53fba1",
+      "name": "Busca IP",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "alwaysOutputData": true,
+      "position": [
+        1968,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Roda so na execucao lider, depois da espera. Decide o que ainda nao foi alertado (cooldown por usuario+origem).\nconst cfg = $('Parametros').first().json;\nconst ip = $('Normaliza').first().json.ip;\nconst agora = Date.now();\nconst cooldownMs = Number(cfg.cooldownMin) * 60000;\nconst janelaMs = Number(cfg.janelaMin) * 60000;\n\nconst rows = $input.all().map(i => i.json)\n  .filter(r => r.ip === ip)\n  .map(r => ({ ...r, em: new Date(r.evento_em).getTime() }))\n  .filter(r => !isNaN(r.em));\n\nconst chave = (r) => [(r.usuario || '').toLowerCase(), r.origem || ''].join('|');\nconst jaAlertado = new Set(rows.filter(r => r.alertado && agora - r.em <= cooldownMs).map(chave));\nconst pendentes = rows.filter(r => !r.alertado);\nconst novas = pendentes.filter(r => !jaAlertado.has(chave(r)));\n// marca como alertado so o que foi lido aqui; o que chegar depois fica para o proximo lider\nconst corte = pendentes.length ? new Date(Math.max(...pendentes.map(r => r.em))).toISOString() : null;\n\nconst evs = rows.filter(r => agora - r.em <= janelaMs).sort((a, b) => a.em - b.em);\nconst uniq = (arr) => [...new Set(arr.filter(Boolean))];\nconst novosUsuarios = uniq(novas.map(e => e.usuario || '(vazio)'));\n\nreturn [{ json: {\n  enviar: novas.length > 0 && evs.length > 0,\n  corte,\n  ip,\n  falhas: evs.length,\n  usuarios: uniq(evs.map(e => e.usuario)),\n  origens: uniq(evs.map(e => e.origem)),\n  servicos: uniq(evs.map(e => e.servico)),\n  dispositivos: uniq(evs.map(e => e.dispositivo)),\n  primeiro: evs.length ? evs[0].em : agora,\n  ultimo: evs.length ? evs[evs.length - 1].em : agora,\n  eventos: evs.slice(-15).map(e => ({ em: e.em, usuario: e.usuario || '', servico: e.servico || '' })),\n  motivo: [`Falha de acesso com ${novosUsuarios.join(', ')}`],\n} }];\n"
+      },
+      "id": "68b82c2b-02cf-5e47-a375-cffd72477712",
+      "name": "Avalia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.enviar);\n"
+      },
+      "id": "c8283223-d103-567d-a0f8-d7689a725781",
+      "name": "Tem novidade?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.abuseipdb.com/api/v2/check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ipAddress",
+              "value": "={{ $json.ip }}"
+            },
+            {
+              "name": "maxAgeInDays",
+              "value": "90"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "5562c635-9d54-5562-badb-a7052ca186c2",
+      "name": "AbuseIPDB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        -112
+      ],
+      "onError": "continueRegularOutput",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Formata o resumo de falhas e a consulta opcional de reputação.\nconst cfg = $('Parametros').first().json;\nconst FUSO = 'America/Sao_Paulo';\n\nconst txt = (v) => Array.isArray(v) ? v.filter(x => x != null && x !== '').join(', ') : String(v == null ? '' : v).trim();\nconst vazio = (v) => txt(v) === '';\nconst esc = (v) => txt(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst escUrl = (u) => txt(u).replace(/&/g, '&amp;').replace(/\"/g, '%22');\nconst corta = (v, n) => { const s = txt(v); return s.length > n ? s.slice(0, n) + '…' : s; };\nconst dataBr = (ms, fmt = 'dd/MM/yyyy HH:mm:ss') => DateTime.fromMillis(ms).setZone(FUSO).toFormat(fmt);\nconst privado = (ip) => /^(10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/.test(ip)\n  || /^(fc|fd|fe80|::1)/i.test(ip);\n\nconst ORIGEM = { admin: 'Login administrativo (GUI/SSH)', sslvpn: 'SSL-VPN', outro: 'Não identificada' };\n\n// AbuseIPDB devolve so o codigo do pais; nome em pt-BR via ICU, com fallback para o codigo.\nconst nomePais = (cc) => {\n  if (!cc) return '';\n  try { return `${new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(cc)} (${cc})`; } catch { return cc; }\n};\n\nconst chip = (t) => `<span style=\"display:inline-block;background:#E7F5F4;color:#103E4A;border-radius:3px;padding:3px 8px;margin:0 6px 6px 0;font-size:11px;font-weight:600;letter-spacing:.3px;\">${t}</span>`;\n\nconst saida = [];\n\n// HTTP Request substitui o json do item; os dados do alerta vem do Avalia pelo indice.\nconst avaliados = $('Avalia').all();\n\nfor (const [i, item] of $input.all().entries()) {\n  const a = avaliados[i].json;\n  const abuse = (item.json && item.json.data) || {};\n  const interno = privado(a.ip);\n  const disp = txt(a.dispositivos);\n\n  const linhas = [];\n  const L = (rot, val, opt = {}) => {\n    if (vazio(val)) return;\n    linhas.push({ r: rot, v: opt.html ? txt(val) : esc(val), forte: !!opt.forte, mono: !!opt.mono });\n  };\n\n  L('IP de origem', a.ip + (interno ? ' (rede interna)' : ''), { forte: true, mono: true });\n  if (!interno) L('Localização', nomePais(abuse.countryCode) || 'Não disponível');\n  L('Tentativas falhas', `${a.falhas} nos últimos ${cfg.janelaMin} min`, { forte: true });\n  if (a.usuarios.length) L('Usuários tentados', `${a.usuarios.length}: ${corta(a.usuarios.join(', '), 300)}`, { mono: true });\n  L('Origem', a.origens.map(o => ORIGEM[o] || o));\n  L('Serviço', a.servicos);\n  L('Firewall', disp);\n  L('Primeira tentativa', dataBr(a.primeiro));\n  L('Última tentativa', dataBr(a.ultimo));\n\n  const soVpn = a.origens.length === 1 && a.origens[0] === 'sslvpn';\n  const acao = interno\n    ? 'O IP é da rede interna. Identifique a máquina e o usuário por trás das tentativas antes de bloquear.'\n    : soVpn\n      ? 'Verifique se o IP é de um usuário conhecido. Investigue logins bem-sucedidos e avalie a necessidade de contenção.'\n      : 'Verifique se o IP é conhecido. Revise logins bem-sucedidos e as origens autorizadas para administração.';\n\n  let chips = chip(esc(`${a.falhas} falha(s)`)) + chip(esc(`${a.usuarios.length} usuário(s)`)) + chip(esc(dataBr(a.ultimo)));\n  if (disp) chips += chip(esc(disp));\n\n  const linhasHtml = linhas.map(l => `<tr>\n<td style=\"padding:9px 12px 9px 0;border-bottom:1px solid #f1f1f1;font-weight:600;color:#2b2b2b;font-size:13px;width:34%;vertical-align:top;\">${esc(l.r)}</td>\n<td style=\"padding:9px 0;border-bottom:1px solid #f1f1f1;color:${l.forte ? '#2b2b2b' : '#555555'};font-size:${l.mono ? '11.5px' : '13px'};${l.forte ? 'font-weight:700;' : ''}${l.mono ? 'font-family:Consolas,Monaco,monospace;' : ''}word-break:break-all;overflow-wrap:anywhere;vertical-align:top;\">${l.v}</td>\n</tr>`).join('');\n\n  const tentativas = a.eventos\n    .map(e => esc([dataBr(e.em, 'dd/MM HH:mm:ss'), e.usuario || '-', e.servico].filter(Boolean).join(' · ')))\n    .join('<br>');\n  const rotuloLog = a.falhas > a.eventos.length ? `Últimas ${a.eventos.length} de ${a.falhas} tentativas` : 'Tentativas';\n  const blocoLog = `<div style=\"padding:14px 22px 4px 22px;\">\n<div style=\"font-weight:600;color:#2b2b2b;font-size:11.5px;margin-bottom:6px;\">${esc(rotuloLog)}</div>\n<div style=\"background:#f8f9fa;border-left:3px solid #dcdcdc;border-radius:4px;padding:10px 12px;font-family:Consolas,Monaco,monospace;font-size:10.5px;color:#5a5a5a;white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere;line-height:1.5;max-width:100%;\">${tentativas}</div>\n</div>`;\n\n  const blocoLinks = (interno || !abuse.countryCode) ? '' : `<div style=\"padding:16px 22px 8px 22px;\">\n<table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\"><tr>\n<td style=\"background-color:#0F3445;border-radius:5px;\">\n<a href=\"${escUrl('https://www.abuseipdb.com/check/' + a.ip)}\" style=\"display:inline-block;padding:10px 20px;color:#ffffff;font-size:13px;font-weight:600;text-decoration:none;font-family:'Segoe UI',Tahoma,sans-serif;\">Consultar reputação do IP &rsaquo;</a>\n</td></tr></table>\n</div>`;\n\n  const rodape = `<strong style=\"color:#6a6a6a;\">${esc(cfg.ambiente)}</strong> &middot; Falhas agrupadas por IP &middot; Repetições por IP, usuário e origem agrupadas por ${esc(cfg.cooldownMin)} min<br>Alerta automático gerado por FortiGate + n8n. Não responda este e-mail.`;\n\n  saida.push({ json: {\n    titulo: 'Falhas de autenticação',\n    icone: '&#128272;',\n    descricao: esc(a.motivo.join(' e ') + '.'),\n    acao, chips,\n    linhas: linhasHtml,\n    blocoLog, blocoLinks, rodape,\n    assunto: `[FortiGate${disp ? ' · ' + disp : ''}] Login falho de ${a.ip} · ${corta(a.usuarios.join(', ') || 'sem usuário', 60)}`,\n  } });\n}\n\nreturn saida;"
+      },
+      "id": "591ece10-9175-5b25-be84-152c1ea2d0df",
+      "name": "Montar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>{{ $json.titulo }}</title>\n</head>\n<body style=\"margin:0;padding:0;background-color:#eef1f0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;\">\n<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color:#eef1f0;\">\n<tr><td align=\"center\" style=\"padding:24px 12px;\">\n\n<table role=\"presentation\" width=\"640\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:640px;width:100%;table-layout:fixed;background-color:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,0.10);\">\n\n  <tr>\n    <td style=\"background-color:#0F3445;padding:14px 22px;\">\n      <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">\n        <tr>\n          <td align=\"left\" style=\"vertical-align:middle;\">\n            <span style=\"font:700 14px Arial,sans-serif;letter-spacing:2px;color:#ffffff;\">SOC &nbsp;/&nbsp; LAB</span>\n          </td>\n          <td align=\"right\" style=\"vertical-align:middle;color:rgba(255,255,255,0.72);font-size:10px;letter-spacing:2px;\">MONITORAMENTO FIREWALL</td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n\n  <tr>\n    <td style=\"background-color:#E7F5F4;padding:16px 22px;\">\n      <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" width=\"100%\">\n        <tr>\n          <td style=\"vertical-align:top;padding-right:12px;font-size:24px;line-height:1;\">{{ $json.icone }}</td>\n          <td style=\"vertical-align:top;\">\n            <div style=\"font-size:17px;font-weight:600;color:#103E4A;line-height:1.3;\">{{ $json.titulo }}</div>\n            <div style=\"font-size:13px;color:#41606D;line-height:1.45;padding-top:3px;\">{{ $json.descricao }}</div>\n          </td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n\n  <tr>\n    <td style=\"padding:12px 22px 4px 22px;\">{{ $json.chips }}</td>\n  </tr>\n\n  <tr>\n    <td style=\"padding:6px 22px 4px 22px;\">\n      <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"table-layout:fixed;width:100%;\">{{ $json.linhas }}</table>\n    </td>\n  </tr>\n\n  <tr><td>{{ $json.blocoLog }}</td></tr>\n\n  <tr><td>{{ $json.blocoLinks }}</td></tr>\n\n  <tr>\n    <td style=\"padding:4px 22px 20px 22px;\">\n      <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color:#fbfbfa;border-left:3px solid #16A394;border-radius:4px;\">\n        <tr><td style=\"padding:11px 13px;font-size:12px;color:#4a4a4a;line-height:1.55;\"><strong style=\"color:#0F3445;\">Ação recomendada</strong><br>{{ $json.acao }}</td></tr>\n      </table>\n    </td>\n  </tr>\n\n  <tr>\n    <td style=\"padding:14px 22px;background-color:#f6f7f8;border-top:1px solid #ececec;font-size:11px;color:#8a8a8a;line-height:1.6;\">\n      {{ $json.rodape }}\n    </td>\n  </tr>\n  <tr><td style=\"height:5px;line-height:5px;font-size:0;background-color:#16A394;\">&nbsp;</td></tr>\n\n</table>\n</td></tr></table>\n</body>\n</html>\n"
+      },
+      "id": "97d15255-8e7b-5f01-aa47-3f03ba8f4255",
+      "name": "HTML",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        3088,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.microsoft.com/v1.0/users/{{ $('Parametros').first().json.remetente }}/sendMail",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    \"message\": {\n      \"subject\": $('Montar').item.json.assunto,\n      \"body\": {\n        \"contentType\": \"HTML\",\n        \"content\": $json.html\n      },\n      \"toRecipients\": $('Parametros').first().json.destinatarios\n        .split(',')\n        .map(e => ({ \"emailAddress\": { \"address\": e.trim() } }))\n    },\n    \"saveToSentItems\": false\n  }\n}}",
+        "options": {}
+      },
+      "id": "378c4c9f-2103-5e07-a3e8-9e73fd89cfed",
+      "name": "Enviar alerta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3312,
+        -112
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ip",
+              "condition": "eq",
+              "keyValue": "={{ $json.ip }}"
+            },
+            {
+              "keyName": "alertado",
+              "condition": "eq",
+              "keyValue": "={{ false }}"
+            },
+            {
+              "keyName": "evento_em",
+              "condition": "lte",
+              "keyValue": "={{ $json.corte }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "alertado": "={{ true }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "alertado",
+              "displayName": "alertado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8697a272-b92d-5bb9-94a0-6c2f26bd68dc",
+      "name": "Marca alertado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2416,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "evento_em",
+              "condition": "lt",
+              "keyValue": "={{ $now.minus({ hours: 24 }).toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9af30c04-268d-54e8-9ffa-fec97a095e27",
+      "name": "Limpa > 24h",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        96
+      ],
+      "onError": "continueRegularOutput",
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Webhook FortiGate": {
+      "main": [
+        [
+          {
+            "node": "Parametros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametros": {
+      "main": [
+        [
+          {
+            "node": "Normaliza",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliza": {
+      "main": [
+        [
+          {
+            "node": "Verifica pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica pendente": {
+      "main": [
+        [
+          {
+            "node": "Grava tentativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grava tentativa": {
+      "main": [
+        [
+          {
+            "node": "É o primeiro?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É o primeiro?": {
+      "main": [
+        [
+          {
+            "node": "Aguarda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguarda": {
+      "main": [
+        [
+          {
+            "node": "Busca IP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca IP": {
+      "main": [
+        [
+          {
+            "node": "Avalia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avalia": {
+      "main": [
+        [
+          {
+            "node": "Marca alertado",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tem novidade?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem novidade?": {
+      "main": [
+        [
+          {
+            "node": "AbuseIPDB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AbuseIPDB": {
+      "main": [
+        [
+          {
+            "node": "Montar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Enviar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marca alertado": {
+      "main": [
+        [
+          {
+            "node": "Limpa > 24h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

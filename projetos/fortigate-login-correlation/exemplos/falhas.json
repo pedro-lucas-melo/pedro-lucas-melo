@@ -1,0 +1,23 @@
+[
+  {
+    "ip": "192.0.2.22",
+    "usuario": "conta-a",
+    "origem": "sslvpn",
+    "servico": "SSL-VPN",
+    "dispositivo": "fw-lab"
+  },
+  {
+    "ip": "192.0.2.22",
+    "usuario": "conta-a",
+    "origem": "sslvpn",
+    "servico": "SSL-VPN",
+    "dispositivo": "fw-lab"
+  },
+  {
+    "ip": "192.0.2.22",
+    "usuario": "conta-b",
+    "origem": "sslvpn",
+    "servico": "SSL-VPN",
+    "dispositivo": "fw-lab"
+  }
+]
