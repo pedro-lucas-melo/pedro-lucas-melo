@@ -20,31 +20,31 @@ Comecei em TI no suporte e hoje trabalho com segurança da informação. No SOC,
 
 ## 📂 Projetos
 
-### 🤖 [Assistente de SOC com IA e RAG](https://github.com/pedro-lucas-melo/pedro-lucas-melo/tree/main/projetos/soc-assistant)
+### 🤖 [Assistente de SOC com IA e RAG](https://github.com/pedro-lucas-melo/soc-assistant)
 
-Desenvolvi um chat para consultar alertas do Wazuh em português. A base vetorial ajuda a escolher os filtros e o Indexer fornece os números. Documentei a arquitetura, os testes de isolamento entre usuários e reconstruí cinco consultas com dados fictícios.
+Desenvolvi um chat para consultar alertas do Wazuh em português. A base vetorial ajuda a escolher os filtros e o Indexer fornece os números. Documentei a arquitetura e os testes de isolamento entre usuários. Para a demonstração, reconstruí cinco consultas com dados fictícios.
 
 `n8n` `LangChain` `Groq` `Qdrant` `Ollama` `Redis`
 
-### 🚨 [Triagem e notificação de alertas do Wazuh](https://github.com/pedro-lucas-melo/pedro-lucas-melo/tree/main/projetos/wazuh-n8n-alerts)
+### 🚨 [Triagem e notificação de alertas do Wazuh](https://github.com/pedro-lucas-melo/wazuh-n8n-alerts)
 
 Criei seis fluxos para filtrar alertas, agrupar repetições e enviar e-mails com contexto para investigação. Um sétimo fluxo avisa quando uma automação falha. Cada cenário inclui uma entrada de teste e uma prévia do e-mail.
 
 `Wazuh` `n8n` `JavaScript` `Webhooks` `SMTP`
 
-### 🔎 [Resposta a incidente de cryptojacking em um servidor Wazuh](https://github.com/pedro-lucas-melo/pedro-lucas-melo/tree/main/projetos/wazuh-cryptomining-ir)
+### 🔎 [Resposta a incidente de cryptojacking em um servidor Wazuh](https://github.com/pedro-lucas-melo/wazuh-cryptomining-ir)
 
 Um pico de CPU levou à descoberta de um minerador de Monero e de uma interrupção parcial na coleta de logs. Neste estudo de caso anonimizado, explico como reconstruí a sequência dos eventos e por que a ordem das ações de contenção fez diferença.
 
 `Incident Response` `Linux` `Wazuh` `Análise de logs`
 
-### 🛡️ [Correlação de falhas de login no FortiGate](https://github.com/pedro-lucas-melo/pedro-lucas-melo/tree/main/projetos/fortigate-login-correlation)
+### 🛡️ [Correlação de falhas de login no FortiGate](https://github.com/pedro-lucas-melo/fortigate-login-correlation)
 
 Agrupei tentativas por IP para investigar possíveis casos de força bruta. O fluxo reduz avisos repetidos e volta a alertar quando muda a conta ou a origem do acesso, como SSL-VPN ou administração.
 
 `FortiGate` `n8n` `Data Tables` `AbuseIPDB` `Microsoft Graph`
 
-### 📋 [Relatório semanal de vulnerabilidades](https://github.com/pedro-lucas-melo/pedro-lucas-melo/tree/main/projetos/wazuh-cve-report)
+### 📋 [Relatório semanal de vulnerabilidades](https://github.com/pedro-lucas-melo/wazuh-cve-report)
 
 Automatizei a montagem e o envio de um resumo de CVEs por e-mail. A mensagem destaca pacotes prioritários, agentes afetados e mudanças desde o relatório anterior. Os CSVs recebidos pelo fluxo seguem em anexo.
 
@@ -104,7 +104,7 @@ Material interativo para estudar para o concurso de Técnico em Informática do 
 
 <!--START_SECTION:activity-->
 - Publiquei [cinco projetos de segurança defensiva](https://github.com/pedro-lucas-melo/pedro-lucas-melo/tree/main/projetos) com exemplos de laboratório e um estudo de caso anonimizado.
-- Adicionei [testes de consultas ao SIEM](https://github.com/pedro-lucas-melo/pedro-lucas-melo/blob/main/projetos/soc-assistant/validar.mjs) para conferir períodos, totais, rankings e listagens.
+- Adicionei [testes de consultas ao SIEM](https://github.com/pedro-lucas-melo/soc-assistant/blob/main/validar.mjs) para conferir períodos, totais, rankings e listagens.
 <!--END_SECTION:activity-->
 
 *Hacking, coding, documenting. Repeat. 🔐*
